@@ -1,0 +1,79 @@
+x-kafka-env: &kafka-env
+  KAFKA_NODE_ID: 1
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+  KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+x-spark: &spark
+  image: ksl-data-portfolio-runner:local
+  build: .
+  environment:
+    SPARK_HOME: /opt/spark
+    PYTHONPATH: /portfolio:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.9-src.zip
+    PYSPARK_PYTHON: /usr/bin/python3
+  volumes:
+    - .:/portfolio
+  working_dir: /portfolio
+services:
+  kafka:
+    image: apache/kafka:4.1.2
+    environment:
+      <<: *kafka-env
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      CLUSTER_ID: c2lnbnBlcnNvbmFsZGUwMQ
+    volumes: [kafka-source:/var/lib/kafka/data]
+    healthcheck:
+      test: [CMD-SHELL, "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+  mongo-rs:
+    image: mongo:8.0
+    command: [mongod, --replSet, rsAdvanced, --bind_ip_all, --oplogSize, '128', --wiredTigerCacheSizeGB, '0.25']
+    volumes: [mongo-source:/data/db]
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, 'db.adminCommand({ping:1}).ok']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    entrypoint: [/opt/spark/bin/spark-class]
+    command: [org.apache.spark.deploy.master.Master, --host, spark-master, --port, '7077', --webui-port, '8080']
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/json/',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  spark-worker-a:
+    <<: *spark
+    hostname: spark-worker-a
+    entrypoint: [/opt/spark/bin/spark-class]
+    command: [org.apache.spark.deploy.worker.Worker, --cores, '1', --memory, 1g, --work-dir, /tmp/spark-work, --webui-port, '8081', 'spark://spark-master:7077']
+    depends_on: [spark-master]
+  spark-worker-b:
+    <<: *spark
+    hostname: spark-worker-b
+    entrypoint: [/opt/spark/bin/spark-class]
+    command: [org.apache.spark.deploy.worker.Worker, --cores, '1', --memory, 1g, --work-dir, /tmp/spark-work, --webui-port, '8081', 'spark://spark-master:7077']
+    depends_on: [spark-master]
+  driver:
+    <<: *spark
+    profiles: [manual]
+    hostname: advanced-driver
+    networks:
+      default:
+        aliases: [advanced-driver]
+    entrypoint: [python3, -B]
+volumes:
+  kafka-source:
+  mongo-source:

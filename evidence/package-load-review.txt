@@ -1,0 +1,7 @@
+config: total=600 target_rate=60/s trigger_ms=500
+drain: sent=600 stored=558 backlog=42
+drain: sent=600 stored=588 backlog=12
+drain: sent=600 stored=600 backlog=0
+actual_publish_rate=60.1/s peak_sampled_backlog=42
+p95_ms kafka_ack=4.9 send_to_spark_ready=845.0 spark_ready_to_mongo_ack=11.7 end_to_end=856.0
+PASS: all 600 measured events persisted
