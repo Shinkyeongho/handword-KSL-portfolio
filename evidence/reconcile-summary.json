@@ -1,0 +1,479 @@
+{
+  "created_at": "2026-12-21T09:51:12.536367+00:00",
+  "executed_by": "Claude agent 2026-12-21",
+  "session": "20261221_185015_2968cbba",
+  "topic": "ksl.reconcile.20261221_185015_2968cbba",
+  "partitions": 3,
+  "database": "sign_personal_reconcile_202612211850152968cbba",
+  "batches": 30,
+  "accepted_unique_events": 207,
+  "retransmitted_deliveries": 17,
+  "kafka_records": 225,
+  "injection": {
+    "resend_batches": [
+      3,
+      11
+    ],
+    "retransmitted_events": 17,
+    "conflict_batch": 5,
+    "rogue_event_id": "72415835-e972-55a1-af49-46601d2a9bc7",
+    "rogue_position": [
+      1,
+      36
+    ],
+    "dropped_positions": [
+      [
+        0,
+        30
+      ],
+      [
+        0,
+        52
+      ],
+      [
+        0,
+        67
+      ],
+      [
+        0,
+        82
+      ],
+      [
+        1,
+        11
+      ],
+      [
+        1,
+        26
+      ],
+      [
+        0,
+        39
+      ]
+    ],
+    "rescued_by_retransmission": "8a66139f-ccfc-506c-b4d6-8107d533d492",
+    "wrong_target_positions": [
+      [
+        2,
+        5
+      ],
+      [
+        2,
+        20
+      ],
+      [
+        2,
+        35
+      ],
+      [
+        2,
+        50
+      ],
+      [
+        2,
+        65
+      ]
+    ],
+    "replay_positions": 30
+  },
+  "loader": {
+    "initial": {
+      "label": "initial",
+      "spark_partitions": 3,
+      "read": 225,
+      "dropped_injected": 7,
+      "inserted_ledger": 196,
+      "inserted_wrong_target": 5,
+      "duplicate_same_content": 16,
+      "duplicate_conflict": 1
+    },
+    "offset_replay": {
+      "label": "offset-replay",
+      "spark_partitions": 3,
+      "read": 30,
+      "dropped_injected": 0,
+      "inserted_ledger": 0,
+      "inserted_wrong_target": 0,
+      "duplicate_same_content": 30,
+      "duplicate_conflict": 0
+    },
+    "repair": {
+      "label": "repair",
+      "spark_partitions": 3,
+      "read": 11,
+      "dropped_injected": 0,
+      "inserted_ledger": 11,
+      "inserted_wrong_target": 0,
+      "duplicate_same_content": 0,
+      "duplicate_conflict": 0
+    }
+  },
+  "before_repair": {
+    "accepted_events": 207,
+    "accepted_deliveries": 224,
+    "retransmitted_events": 17,
+    "extra_accepted_deliveries": 17,
+    "kafka_records": 225,
+    "missing_publish": 0,
+    "unaccepted_kafka_records": 1,
+    "kafka_content_conflicts": 1,
+    "unknown_kafka_event_ids": 0,
+    "ledger_documents": 196,
+    "matched": 196,
+    "matched_from_retransmission": 1,
+    "missing_load": 11,
+    "missing_load_wrong_target": 5,
+    "missing_load_not_loaded": 6,
+    "ledger_content_mismatch": 0,
+    "ledger_position_not_accepted": 0,
+    "unexpected_ledger_ids": 0,
+    "stale_copies_in_other_targets": 0,
+    "ledger_complete_and_correct": false,
+    "load_conflict_log_rows": 1
+  },
+  "after_repair": {
+    "accepted_events": 207,
+    "accepted_deliveries": 224,
+    "retransmitted_events": 17,
+    "extra_accepted_deliveries": 17,
+    "kafka_records": 225,
+    "missing_publish": 0,
+    "unaccepted_kafka_records": 1,
+    "kafka_content_conflicts": 1,
+    "unknown_kafka_event_ids": 0,
+    "ledger_documents": 207,
+    "matched": 207,
+    "matched_from_retransmission": 1,
+    "missing_load": 0,
+    "missing_load_wrong_target": 0,
+    "missing_load_not_loaded": 0,
+    "ledger_content_mismatch": 0,
+    "ledger_position_not_accepted": 0,
+    "unexpected_ledger_ids": 0,
+    "stale_copies_in_other_targets": 5,
+    "ledger_complete_and_correct": true,
+    "load_conflict_log_rows": 1
+  },
+  "checks": [
+    {
+      "check": "conflict batch rejected with EVENT_ID_CONFLICT",
+      "expected": [
+        422,
+        "EVENT_ID_CONFLICT"
+      ],
+      "actual": [
+        422,
+        "EVENT_ID_CONFLICT"
+      ],
+      "passed": true
+    },
+    {
+      "check": "rejected batch published nothing",
+      "expected": {
+        "2": 84,
+        "1": 36,
+        "0": 104
+      },
+      "actual": {
+        "2": 84,
+        "1": 36,
+        "0": 104
+      },
+      "passed": true
+    },
+    {
+      "check": "loader read every record",
+      "expected": 225,
+      "actual": 225,
+      "passed": true
+    },
+    {
+      "check": "loader dropped the injected positions",
+      "expected": 7,
+      "actual": 7,
+      "passed": true
+    },
+    {
+      "check": "loader wrote to the wrong collection",
+      "expected": 5,
+      "actual": 5,
+      "passed": true
+    },
+    {
+      "check": "ledger inserts",
+      "expected": 196,
+      "actual": 196,
+      "passed": true
+    },
+    {
+      "check": "retransmissions ignored as same content",
+      "expected": 16,
+      "actual": 16,
+      "passed": true
+    },
+    {
+      "check": "rogue record kept out as conflict",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "check": "offset replay read",
+      "expected": 30,
+      "actual": 30,
+      "passed": true
+    },
+    {
+      "check": "offset replay changed nothing",
+      "expected": [
+        0,
+        30
+      ],
+      "actual": [
+        0,
+        30
+      ],
+      "passed": true
+    },
+    {
+      "check": "before repair: accepted_events",
+      "expected": 207,
+      "actual": 207,
+      "passed": true
+    },
+    {
+      "check": "before repair: accepted_deliveries",
+      "expected": 224,
+      "actual": 224,
+      "passed": true
+    },
+    {
+      "check": "before repair: retransmitted_events",
+      "expected": 17,
+      "actual": 17,
+      "passed": true
+    },
+    {
+      "check": "before repair: kafka_records",
+      "expected": 225,
+      "actual": 225,
+      "passed": true
+    },
+    {
+      "check": "before repair: missing_publish",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "before repair: unaccepted_kafka_records",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "check": "before repair: kafka_content_conflicts",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "check": "before repair: unknown_kafka_event_ids",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "before repair: matched",
+      "expected": 196,
+      "actual": 196,
+      "passed": true
+    },
+    {
+      "check": "before repair: matched_from_retransmission",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "check": "before repair: missing_load_not_loaded",
+      "expected": 6,
+      "actual": 6,
+      "passed": true
+    },
+    {
+      "check": "before repair: missing_load_wrong_target",
+      "expected": 5,
+      "actual": 5,
+      "passed": true
+    },
+    {
+      "check": "before repair: ledger_content_mismatch",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "before repair: ledger_position_not_accepted",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "before repair: unexpected_ledger_ids",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "before repair: load_conflict_log_rows",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "check": "before repair: ledger_complete_and_correct",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "check": "detected dropped IDs are the injected ones",
+      "expected": [
+        "12f60ef1-df49-5d70-8f8e-7e41065a3879",
+        "45882671-b9b7-52be-ba9f-974afa22ba58",
+        "70a6f85f-17aa-5e8f-b0e3-f2f19de4b5b8",
+        "a1352657-fe5e-588a-b3c0-3148cfea5b87",
+        "b0867156-ddb3-5c26-a4fc-ec9876ac88f9",
+        "b881ef71-ee4a-52e2-b56f-3bb380eb3a9c"
+      ],
+      "actual": [
+        "12f60ef1-df49-5d70-8f8e-7e41065a3879",
+        "45882671-b9b7-52be-ba9f-974afa22ba58",
+        "70a6f85f-17aa-5e8f-b0e3-f2f19de4b5b8",
+        "a1352657-fe5e-588a-b3c0-3148cfea5b87",
+        "b0867156-ddb3-5c26-a4fc-ec9876ac88f9",
+        "b881ef71-ee4a-52e2-b56f-3bb380eb3a9c"
+      ],
+      "passed": true
+    },
+    {
+      "check": "detected wrong-target IDs are the injected ones",
+      "expected": [
+        "05a7eae6-bc1d-55d4-b6a9-86fd70ea3827",
+        "0d3d2eac-33c8-5bf5-b9fa-eb1ef2b928cc",
+        "29824d3f-d4d1-59e7-ace0-7ebc6c4e3454",
+        "e691dcd3-ab36-5fd0-a2b8-bbd9f9024440",
+        "f4fb31ca-79b1-570e-b770-3154ebe149a9"
+      ],
+      "actual": [
+        "05a7eae6-bc1d-55d4-b6a9-86fd70ea3827",
+        "0d3d2eac-33c8-5bf5-b9fa-eb1ef2b928cc",
+        "29824d3f-d4d1-59e7-ace0-7ebc6c4e3454",
+        "e691dcd3-ab36-5fd0-a2b8-bbd9f9024440",
+        "f4fb31ca-79b1-570e-b770-3154ebe149a9"
+      ],
+      "passed": true
+    },
+    {
+      "check": "repair inserted only the missing events",
+      "expected": [
+        11,
+        11
+      ],
+      "actual": [
+        11,
+        11
+      ],
+      "passed": true
+    },
+    {
+      "check": "after repair: matched",
+      "expected": 207,
+      "actual": 207,
+      "passed": true
+    },
+    {
+      "check": "after repair: missing_load",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "after repair: ledger_content_mismatch",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "after repair: unexpected_ledger_ids",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "after repair: ledger_complete_and_correct",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "after repair: stale_copies_in_other_targets",
+      "expected": 5,
+      "actual": 5,
+      "passed": true
+    },
+    {
+      "check": "metrics before repair differ from accepted events",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "metrics after repair equal accepted events",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "commands": [
+    {
+      "label": "initial",
+      "arguments": [
+        "/usr/bin/python3",
+        "-B",
+        "/portfolio/reconcile_loader.py",
+        "--plan",
+        "/portfolio/runtime/reconcile_20261221_185015_2968cbba/plans/plan-initial.json"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 20.738405721000163
+    },
+    {
+      "label": "offset-replay",
+      "arguments": [
+        "/usr/bin/python3",
+        "-B",
+        "/portfolio/reconcile_loader.py",
+        "--plan",
+        "/portfolio/runtime/reconcile_20261221_185015_2968cbba/plans/plan-offset-replay.json"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 17.6833076970006
+    },
+    {
+      "label": "repair",
+      "arguments": [
+        "/usr/bin/python3",
+        "-B",
+        "/portfolio/reconcile_loader.py",
+        "--plan",
+        "/portfolio/runtime/reconcile_20261221_185015_2968cbba/plans/plan-repair.json"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 17.243993717000194
+    }
+  ],
+  "scope": "synthetic input on one host; stand-in for the accept API; not the team server, app or AWS"
+}
