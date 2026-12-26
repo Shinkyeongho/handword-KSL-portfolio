@@ -1,10 +1,12 @@
-"""Service-free tests for the reconciliation fixtures, classifier and metrics."""
+"""대사 실험의 합성 배치, 분류, 지표를 서비스 없이 확인합니다."""
 import unittest
 
-import mobile_batch
-from reconcile_core import classify, metrics
-from reconcile_fixtures import build_batches, conflicting_copy, events_of
-from reconcile_loader import fingerprint
+from ksl_events.contract.batch import validate_batch
+from ksl_events.contract.errors import Invalid
+from ksl_events.contract.fields import FAILURES, SHAPES
+from ksl_events.reconcile.classify import classify
+from ksl_events.reconcile.fixtures import build_batches, conflicting_copy, events_of
+from ksl_events.reconcile.metrics import metrics
 
 
 def row(event_id, sha, partition, offset, status="new"):
@@ -18,25 +20,21 @@ class FixtureTest(unittest.TestCase):
         seen = {}
         kinds = set()
         for raw in batches:
-            result = mobile_batch.validate_batch(raw, seen)
+            result = validate_batch(raw, seen)
             self.assertEqual(result["counts"], {"new": len(events_of(raw))})
             kinds |= {e["event_type"] for e in events_of(raw)}
-        self.assertEqual(kinds, set(mobile_batch.REQUIRED))
+        self.assertEqual(kinds, set(SHAPES))
         self.assertEqual(len(seen), sum(len(events_of(raw)) for raw in batches))
 
     def test_resend_and_conflict(self):
         batches = build_batches()
         seen = {}
-        mobile_batch.validate_batch(batches[0], seen)
-        again = mobile_batch.validate_batch(batches[0], seen)
+        validate_batch(batches[0], seen)
+        again = validate_batch(batches[0], seen)
         self.assertEqual(again["counts"], {"retransmission": len(events_of(batches[0]))})
-        with self.assertRaises(mobile_batch.Invalid) as caught:
-            mobile_batch.validate_batch(conflicting_copy(batches[0]), seen)
+        with self.assertRaises(Invalid) as caught:
+            validate_batch(conflicting_copy(batches[0]), seen)
         self.assertEqual(caught.exception.code, "EVENT_ID_CONFLICT")
-
-    def test_loader_digest_matches_validator(self):
-        for event in events_of(build_batches()[1]):
-            self.assertEqual(fingerprint(event), mobile_batch.fingerprint(event))
 
 
 class ClassifyTest(unittest.TestCase):
@@ -66,6 +64,23 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(details["unexpected_ledger_ids"], ["x"])
         self.assertFalse(report["ledger_complete_and_correct"])
 
+    def test_two_contents_for_one_id_in_the_accept_log(self):
+        with self.assertRaisesRegex(ValueError, "two contents for a"):
+            classify([*self.accepted, row("a", "other", 0, 3)], self.kafka, {}, {})
+
+    def test_ledger_position_must_belong_to_the_same_event(self):
+        """내용이 같아도 다른 이벤트의 위치나 수락하지 않은 위치가 적혀 있으면 원장이 맞다고 보지 않습니다."""
+        ledger = {"a": dict(sha256="s1", partition=0, offset=1), "b": dict(sha256="s2", partition=9, offset=9)}
+        report, details = classify(self.accepted, self.kafka, ledger, {})
+        self.assertEqual((report["matched"], details["ledger_position_not_accepted"]), (0, ["a", "b"]))
+
+    def test_an_unknown_id_makes_a_complete_ledger_incorrect(self):
+        ledger = {event["event_id"]: event for event in self.accepted[:4]}
+        self.assertTrue(classify(self.accepted, self.kafka, ledger, {})[0]["ledger_complete_and_correct"])
+        ledger["x"] = row("x", "s9", 2, 0)
+        report, _ = classify(self.accepted, self.kafka, ledger, {})
+        self.assertEqual((report["matched"], report["ledger_complete_and_correct"]), (4, False))
+
     def test_missing_publish(self):
         report, details = classify(self.accepted, self.kafka[1:], {}, {})
         self.assertEqual(details["missing_publish"], ["a"])
@@ -76,7 +91,7 @@ class MetricsTest(unittest.TestCase):
         events = [e for raw in build_batches() for e in events_of(raw)]
         result = metrics(events)
         failures = sum(1 for e in events if e["event_type"] == "recognition_result"
-                       and e["outcome"] in mobile_batch.FAILURES)
+                       and e["outcome"] in FAILURES)
         self.assertEqual(sum(w["numerator"] for w in result["unrecognized_5min"].values()), failures)
         self.assertGreater(result["wrong_word_results"], 0)
         answers = [e for e in events if e["event_type"] == "answer_selected"]

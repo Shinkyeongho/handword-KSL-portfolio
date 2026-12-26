@@ -1,22 +1,11 @@
-"""Initialize only this Compose project's single MongoDB replica-set member."""
-import time
-
-from pymongo import MongoClient
-from pymongo.errors import OperationFailure
+"""Compose 프로젝트의 MongoDB를 단일 멤버 복제 세트로 준비합니다. 다시 실행해도 됩니다."""
+from ksl_events.services.mongo import initiate_replica_set
 
 
-with MongoClient("mongodb://mongo-rs:27017/?directConnection=true",
-                 serverSelectionTimeoutMS=5000) as client:
-    try:
-        client.admin.command("replSetInitiate", {
-            "_id": "rsAdvanced", "members": [{"_id": 0, "host": "mongo-rs:27017"}],
-        })
-    except OperationFailure as error:
-        if error.code != 23:
-            raise
-    deadline = time.monotonic() + 60
-    while not client.admin.command("hello").get("isWritablePrimary"):
-        if time.monotonic() >= deadline:
-            raise TimeoutError("Local MongoDB did not elect a primary")
-        time.sleep(0.5)
+def main():
+    initiate_replica_set()
     print("PASS: isolated MongoDB primary ready")
+
+
+if __name__ == "__main__":
+    main()

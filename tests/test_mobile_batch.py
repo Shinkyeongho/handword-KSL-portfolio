@@ -1,18 +1,17 @@
-"""Exercise the local mobile contract across validity and retry boundaries."""
+"""이벤트 계약과 재전송의 경계를 확인합니다."""
 import copy
 import json
-from pathlib import Path
 import unittest
 
-from mobile_batch import Invalid, MAX_BYTES, REQUIRED, validate_batch
-
-
-FIXTURE = Path(__file__).parent / "fixtures/mobile_v1_batch.json"
+from ksl_events.contract.batch import MAX_BYTES, validate_batch
+from ksl_events.contract.errors import Invalid
+from ksl_events.contract.fields import SHAPES
+from ksl_events.settings import FIXTURE_BATCH
 
 
 class MobileBatchTests(unittest.TestCase):
     def setUp(self):
-        self.batch = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        self.batch = json.loads(FIXTURE_BATCH.read_text(encoding="utf-8"))
         self.seen = {}
 
     def check(self, batch=None):
@@ -28,7 +27,7 @@ class MobileBatchTests(unittest.TestCase):
 
     def test_all_seven_types_and_both_sources(self):
         result = self.check()
-        self.assertEqual({row["event_type"] for row in result["events"]}, set(REQUIRED))
+        self.assertEqual({row["event_type"] for row in result["events"]}, set(SHAPES))
         self.assertEqual(result["counts"], {"new": 10})
 
     def test_retransmit_with_different_batch_time_and_key_order(self):
@@ -62,7 +61,7 @@ class MobileBatchTests(unittest.TestCase):
     def test_count_and_body_limit(self):
         self.rejects("BATCH_COUNT", dict(self.batch, count=9))
         self.rejects("BATCH_COUNT", dict(self.batch, count=True))
-        raw = FIXTURE.read_bytes()
+        raw = FIXTURE_BATCH.read_bytes()
         exactly = raw + b" " * (MAX_BYTES - len(raw))
         self.assertTrue(validate_batch(exactly, self.seen)["passed"])
         with self.assertRaisesRegex(Invalid, "BODY_LIMIT"):
