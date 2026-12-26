@@ -1,4 +1,5 @@
 """대사 실험의 합성 배치, 분류, 지표를 서비스 없이 확인합니다."""
+from datetime import datetime, timedelta
 import unittest
 
 from ksl_events.contract.batch import validate_batch
@@ -87,6 +88,14 @@ class ClassifyTest(unittest.TestCase):
 
 
 class MetricsTest(unittest.TestCase):
+    def test_same_moment_in_another_time_zone(self):
+        """같은 순간이면 Z로 적든 +09:00으로 적든 같은 분과 같은 5분 구간에 셉니다."""
+        events = [event for raw in build_batches() for event in events_of(raw)]
+        korean = [dict(event, event_time=(datetime.fromisoformat(event["event_time"].replace("Z", "+00:00"))
+                                          + timedelta(hours=9)).isoformat().replace("+00:00", "+09:00"))
+                  if index % 2 else event for index, event in enumerate(events)]
+        self.assertEqual(metrics(korean), metrics(events))
+
     def test_wrong_word_is_not_unrecognized_and_loss_changes_metrics(self):
         events = [e for raw in build_batches() for e in events_of(raw)]
         result = metrics(events)

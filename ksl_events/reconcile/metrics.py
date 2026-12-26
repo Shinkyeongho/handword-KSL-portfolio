@@ -1,14 +1,14 @@
 """팀 보고서에서 쓰는 지표입니다. 원장과 수락 기록으로 각각 계산해 비교합니다."""
 from collections import Counter, defaultdict
-from datetime import datetime
 
 from ..contract.fields import FAILURES
+from ..contract.values import to_utc
 
 WINDOW_MINUTES = 5
 
 
 def metrics(events):
-    """분·단어별 연습 시도, 5분 미인식 비율, 사용자가 고치지 않은 답의 비율입니다."""
+    """분·단어별 연습 시도, 5분 미인식 비율, 사용자가 고치지 않은 답의 비율입니다. 시각은 UTC로 바꿔 셉니다."""
     of_type = defaultdict(list)
     for event in events:
         of_type[event["event_type"]].append(event)
@@ -39,10 +39,10 @@ def kept_answers(answers):
 
 
 def _minute(event):
-    return event["event_time"][:len("2026-12-21T09:00")]
+    return to_utc(event["event_time"]).strftime("%Y-%m-%dT%H:%M")
 
 
 def _window(event):
-    moment = datetime.fromisoformat(event["event_time"].replace("Z", "+00:00"))
+    moment = to_utc(event["event_time"])
     start = moment.replace(minute=moment.minute - moment.minute % WINDOW_MINUTES, second=0, microsecond=0)
     return start.isoformat()
