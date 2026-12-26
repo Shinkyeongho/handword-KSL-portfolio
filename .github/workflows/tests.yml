@@ -1,0 +1,58 @@
+# 코드를 올릴 때마다 두 가지를 확인한다.
+# python: 계약 검사, 분류, 지표가 정리하기 전과 같은 답을 내는지, 실험의 판정이 실수를 찾는지
+# services: 재현 가이드의 명령 그대로 Kafka, MongoDB, Spark를 켜서 세 실험을 실행한다
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    # 컨테이너의 Python은 3.10이다. 새 버전과 Windows에서도 같은 답이 나오는지 본다.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.13']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - name: 표준 라이브러리만으로
+        run: python -m unittest discover
+      - run: python -m pip install -r requirements-test.txt
+      - name: 전체 시험
+        run: python -m unittest discover -v
+
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: ksl-portfolio
+    steps:
+      - uses: actions/checkout@v7
+      # 컨테이너는 다른 사용자(uid 185)로 실행되므로 결과 폴더를 쓸 수 있게 한다.
+      - run: mkdir -p runtime && chmod 777 runtime
+      - run: docker compose --profile manual build driver
+      - run: docker compose up -d --wait kafka mongo-rs spark-master spark-worker-a spark-worker-b
+      - run: docker compose run --rm -T --no-deps driver /portfolio/init_mongo.py
+      - name: 복구 실험
+        run: docker compose run --rm -T --no-deps --use-aliases driver /portfolio/recovery_lab.py
+      - name: 부하 실험 (측정값이 아니라 전량 적재를 확인한다)
+        run: docker compose run --rm -T --no-deps --use-aliases driver /portfolio/load_lab.py --total 600 --rate 60 --trigger-ms 500
+      - name: 대사 실험
+        run: docker compose run --rm -T --no-deps driver /portfolio/reconcile_lab.py
+      - name: 공개한 2026-12-21 실행 요약과 비교
+        run: python3 evidence/refactoring-20261227/compare_summary.py runtime/reconcile_*/summary.json
+      - name: 실패하면 서비스 기록 보기
+        if: failure()
+        run: docker compose logs --tail 100
