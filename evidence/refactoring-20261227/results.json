@@ -1,0 +1,33 @@
+{
+  "original_commit": "a0160ef",
+  "environment": {
+    "note": "Docker 없이 한 컴퓨터에 서비스를 직접 켰습니다. 컨테이너 실행은 GitHub Actions가 확인합니다.",
+    "kafka": "4.1.2",
+    "mongodb": "8.3 (replica set, 1 member)",
+    "spark": "4.0.1 (standalone, 2 workers)",
+    "python": "3.12.3"
+  },
+  "commands": {
+    "ran": 17,
+    "records_compared": 40,
+    "different": 0,
+    "list": [
+      "init_mongo.py (이미 초기화한 뒤)",
+      "mobile_batch.py: 파일 2개, 잘못된 파일, 파일 없음, --help",
+      "recovery_lab.py",
+      "load_lab.py: 600건, 7건, --help, 잘못된 값 4가지",
+      "reconcile_lab.py",
+      "reconcile_loader.py: 일부러 넣는 문제가 없는 계획, --help, 계획 없음"
+    ],
+    "compared": ["종료 코드", "화면 출력", "결과 파일", "MongoDB 문서와 인덱스", "Kafka 기록"],
+    "excluded": ["실행마다 달라지는 이름과 시각", "부하 실험의 발행률, 대기량, p95"]
+  },
+  "published_reconcile_summary": {"items_compared": 12, "checks": 38, "different": 0},
+  "random_inputs": {
+    "batches": {"compared": 20010, "different": 0},
+    "classifications": {"compared": 20000, "different": 0},
+    "metrics": {"compared": 2000, "different": 0},
+    "synthetic_batches": {"compared": 30, "different": 0}
+  },
+  "injected_mistakes": {"total": 71, "missed_at_first": 12, "missed_now": 0}
+}

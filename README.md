@@ -6,6 +6,8 @@
 
 **Python · Apache Kafka · Spark Structured Streaming · MongoDB · Docker Compose**
 
+실습 코드는 2026-12-27에 역할별 폴더로 다시 정리했습니다. 아래의 측정값은 정리하기 전 코드로 얻은 값이며, 정리한 뒤에도 같은 입력에서 같은 결과가 나오는지 비교했습니다. [리팩토링 기록](docs/refactoring.md)
+
 ## 팀 프로젝트에서 개인 심화로
 
 [![팀 프로젝트와 개인 심화 비교. 왼쪽은 모바일에서 AWS MongoDB까지의 팀 흐름과 조사 문서 73→10건, 오른쪽은 개인 환경의 입력 검증, 장애 복구, 지연 보정, p95 계측.](assets/team-vs-personal.png)](assets/team-vs-personal.png)
@@ -13,7 +15,7 @@
 | 사례 | 문제와 설계 판단 | 검증 결과 |
 |---|---|---|
 | 팀 기여 · AWS 조회 | 토픽별 최근·범위 조회에 `topic`과 `offset` 복합 인덱스를 적용했습니다. | 조사 문서 **73 → 10건**, 반환 내용과 순서 유지. [팀 검증 기록](https://github.com/Shinkyeongho/handword_KSL/blob/main/docs/verification.md) |
-| 개인 · 재처리 정합성 | DB 트랜잭션 확정 뒤 Spark 배치 완료 기록 전에 오류를 주입했습니다. 같은 체크포인트로 재시작하고 원장과 집계를 대조했습니다. | **10건 재처리·추가 반영 0건**, 7종 집계 일치. [복구 실험 코드](recovery_lab.py) · [검증 조건](docs/experiments.md) |
+| 개인 · 재처리 정합성 | DB 트랜잭션 확정 뒤 Spark 배치 완료 기록 전에 오류를 주입했습니다. 같은 체크포인트로 재시작하고 원장과 집계를 대조했습니다. | **10건 재처리·추가 반영 0건**, 7종 집계 일치. [복구 실험 코드](ksl_events/recovery/drill.py) · [검증 조건](docs/experiments.md) |
 | 개인 · 처리 지연 | 초당 약 60건을 유지하고 Spark 실행 간격만 1초에서 0.5초로 바꿨습니다. | 약 10초·조건별 3회에서 전체 p95 중앙값 **1,278.5 → 891.8ms (−30.2%)**, 매회 600건 적재. [전체 측정표](docs/experiments.md) · [직접 실행한 재현 로그](evidence/load-600-user.txt) |
 
 ## 개인 환경에서 검증한 DB 운영과 복구
@@ -31,9 +33,9 @@
 
 **이벤트 수락과 원장 적재를 따로 확인합니다.** 팀 계약에서 HTTP 202는 Kafka 발행 확인을 뜻합니다. MongoDB 적재는 이후 동일한 `event_id`로 조회해 확인합니다. 한 파티션의 오프셋은 재생할 위치를 찾는 데 쓰고, `event_id`는 어느 논리 이벤트가 저장됐는지 판별하는 데 씁니다. 개인 실습에서는 Kafka 10건과 MongoDB 9건을 비교해 빠진 ID와 오프셋을 찾고, 해당 건만 재생해 10건의 본문과 위치가 모두 일치하는지 확인했습니다. [팀 데이터 계약](https://github.com/Shinkyeongho/handword_KSL/blob/main/docs/data-contract.md) · [실험 상세](docs/experiments.md)
 
-**수락 기록, Kafka, 원장을 맞대어 빠진 단계를 찾습니다.** 공개 대사 실험은 7종 계약을 따르는 합성 배치 30개(고유 이벤트 207건, 재전송 17건)를 수락하면서 `event_id`·내용 해시·오프셋을 남깁니다. 적재 중에 수락된 기록 누락, 잘못된 컬렉션 기록, 수락 경로 밖에서 들어온 다른 내용, 이미 적재한 오프셋 재생을 일부러 넣었습니다. 세 기록을 대조해 **미적재 6건·잘못된 대상 5건·내용 충돌 1건**을 각각 정확한 ID로 찾았고, 오프셋 30건 재생은 원장을 바꾸지 않았습니다. 빠진 11건의 첫 수락 위치만 다시 적재하자 원장 207건과 연습 시도·미인식 비율·확인 일치율이 수락 기록에서 계산한 값과 같아졌습니다(검사 38개). [대사 실험 코드](reconcile_lab.py) · [실행 요약](evidence/reconcile-summary.json)
+**수락 기록, Kafka, 원장을 맞대어 빠진 단계를 찾습니다.** 공개 대사 실험은 7종 계약을 따르는 합성 배치 30개(고유 이벤트 207건, 재전송 17건)를 수락하면서 `event_id`·내용 해시·오프셋을 남깁니다. 적재 중에 수락된 기록 누락, 잘못된 컬렉션 기록, 수락 경로 밖에서 들어온 다른 내용, 이미 적재한 오프셋 재생을 일부러 넣었습니다. 세 기록을 대조해 **미적재 6건·잘못된 대상 5건·내용 충돌 1건**을 각각 정확한 ID로 찾았고, 오프셋 30건 재생은 원장을 바꾸지 않았습니다. 빠진 11건의 첫 수락 위치만 다시 적재하자 원장 207건과 연습 시도·미인식 비율·확인 일치율이 수락 기록에서 계산한 값과 같아졌습니다(검사 38개). [대사 실험 코드](ksl_events/reconcile/drill.py) · [실행 요약](evidence/reconcile-summary.json)
 
-**원장 쓰기와 집계 증가를 같은 트랜잭션으로 확정합니다.** 원장에 이미 ID가 있다고 해서 해당 이벤트의 집계가 끝났다는 보장은 없습니다. 두 쓰기를 따로 수행하면 사이에서 실패할 때 집계가 빠질 수 있습니다. 공개 복구 실험에서는 두 쓰기를 묶고 DB 확정 직후 오류를 주입합니다. 첫 실행에서 체크포인트의 완료 기록이 없음을 확인한 뒤, 같은 경로에서 재시작해 10건이 다시 읽혀도 추가 반영이 0건인지 검증합니다. 최종 확인은 원장 건수, 이벤트 본문, 7종 이벤트별 집계까지 포함합니다. [복구 실험 코드](recovery_lab.py)
+**원장 쓰기와 집계 증가를 같은 트랜잭션으로 확정합니다.** 원장에 이미 ID가 있다고 해서 해당 이벤트의 집계가 끝났다는 보장은 없습니다. 두 쓰기를 따로 수행하면 사이에서 실패할 때 집계가 빠질 수 있습니다. 공개 복구 실험에서는 두 쓰기를 묶고 DB 확정 직후 오류를 주입합니다. 첫 실행에서 체크포인트의 완료 기록이 없음을 확인한 뒤, 같은 경로에서 재시작해 10건이 다시 읽혀도 추가 반영이 0건인지 검증합니다. 최종 확인은 원장 건수, 이벤트 본문, 7종 이벤트별 집계까지 포함합니다. [트랜잭션 코드](ksl_events/recovery/ledger.py)
 
 **처리량과 대기량, 지연을 함께 봅니다.** p95는 개별 이벤트의 발행 요청부터 MongoDB 쓰기 확인까지 걸린 시간의 95번째 백분위수입니다. 대기량은 Kafka 발행 확인을 받았지만 MongoDB 쓰기 확인을 기다리는 건수를 샘플링한 값입니다. 입력률을 20.1건/초에서 60.1건/초로 늘린 비교에서는 최대 관측 대기량 중앙값이 **17→74건**으로 늘었고 p95 범위는 겹쳤습니다. 60.1건/초를 유지한 실행 간격 비교에서는 p95 차이가 주로 **발행 요청부터 Spark 배치 준비까지**의 구간에서 나타났습니다. 이 구간에는 Kafka 발행·소비, 배치 대기, 드라이버의 결과 수집이 포함됩니다. [측정 정의와 반복 결과](docs/experiments.md)
 
@@ -49,7 +51,7 @@
 
 ## 로컬에서 검증하기
 
-소스 폴더에서 Python 3.10 이상으로 입력 검증기를 실행합니다. 이벤트 검증과 테스트는 표준 라이브러리만 사용합니다.
+소스 폴더에서 Python 3.10 이상으로 실행합니다. 이벤트 검증과 아래 테스트는 표준 라이브러리만으로 실행할 수 있습니다. `requirements-test.txt`를 설치하면 Kafka·MongoDB를 쓰는 코드의 테스트까지 실행합니다.
 
 ```sh
 python -m unittest discover -v
@@ -58,13 +60,14 @@ python mobile_batch.py fixtures/mobile_v1_batch.json fixtures/mobile_v1_batch.js
 
 두 번째 명령의 요약은 신규 10건, 동일 입력 재전송 10건입니다. Kafka·Spark·MongoDB 통합 실습에는 Docker Compose와 처음 실행할 때 이미지 및 Spark Kafka 커넥터를 내려받을 수 있는 환경이 필요합니다. 의존성 버전과 명령은 [재현 가이드](docs/runbook.md)에 있습니다.
 
-| 파일 | 살펴볼 부분 |
-|---|---|
-| [mobile_batch.py](mobile_batch.py) · [test_mobile_batch.py](test_mobile_batch.py) | 이벤트 계약, 배치 경계, 재전송·충돌 판정 |
-| [recovery_lab.py](recovery_lab.py) | DB 확정 뒤 오류 주입, 체크포인트 재실행, 원장과 집계 대조 |
-| [load_lab.py](load_lab.py) | 입력률·배치 간격 설정, 구간별 p95, 전량 적재 검사 |
-| [reconcile_lab.py](reconcile_lab.py) · [reconcile_core.py](reconcile_core.py) · [reconcile_loader.py](reconcile_loader.py) | 수락 기록·Kafka·원장 대사, 장애 주입, 빠진 위치만 재적재, 지표 비교 |
-| [compose.yaml](compose.yaml) · [재현 가이드](docs/runbook.md) | Kafka·MongoDB·Spark를 독립 프로젝트로 실행하는 방법 |
+| 명령 | 코드 | 살펴볼 부분 |
+|---|---|---|
+| [mobile_batch.py](mobile_batch.py) | [contract/](ksl_events/contract) | 이벤트 7종의 [필드 표](ksl_events/contract/fields.py), 배치 경계, 재전송·충돌 판정 |
+| [recovery_lab.py](recovery_lab.py) | [recovery/](ksl_events/recovery) | DB 확정 뒤 오류 주입, 체크포인트 재실행, 원장과 집계 대조 |
+| [load_lab.py](load_lab.py) | [load/](ksl_events/load) | 입력률·배치 간격 설정, 구간별 p95, 전량 적재 검사 |
+| [reconcile_lab.py](reconcile_lab.py) | [reconcile/](ksl_events/reconcile) | 수락 기록·Kafka·원장 [분류](ksl_events/reconcile/classify.py), 장애 주입, 빠진 위치만 재적재, 지표 비교 |
+
+Kafka·MongoDB·Spark를 켜는 방법은 [compose.yaml](compose.yaml)과 [재현 가이드](docs/runbook.md)에 있습니다. 올릴 때마다 [자동 검사](.github/workflows/tests.yml)가 테스트와 세 실험을 실행합니다.
 
 ## 결과를 읽을 때의 범위
 
@@ -73,4 +76,4 @@ python mobile_batch.py fixtures/mobile_v1_batch.json fixtures/mobile_v1_batch.js
 - **수락·발행·적재 대사**는 2026-12-21 에이전트가 이 공개 패키지로 실행했습니다. 수락 API는 실제 HTTP 서버가 아니라 같은 입력 검증기를 쓰는 대체 코드이고, 적재기는 Spark 배치 읽기입니다. 잘못된 컬렉션에 남은 사본 5건은 표시만 하고 지우지 않습니다.
 - 개인 실습은 합성 입력과 단일 물리 호스트를 사용했습니다. 실제 팀 서버의 장애 복구, 다중 호스트의 장애 대응 및 운영 용량은 미검증입니다.
 
-[설계·실험 상세](docs/experiments.md) · [재현 가이드](docs/runbook.md) · [공개본 재현 검증](evidence/package-review.md)
+[설계·실험 상세](docs/experiments.md) · [재현 가이드](docs/runbook.md) · [리팩토링 기록](docs/refactoring.md) · [공개본 재현 검증](evidence/package-review.md)
