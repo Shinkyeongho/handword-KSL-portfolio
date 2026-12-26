@@ -29,5 +29,9 @@
     "metrics": {"compared": 2000, "different": 0},
     "synthetic_batches": {"compared": 30, "different": 0}
   },
+  "metrics_after_the_time_zone_fix": {
+    "utc_only_vs_original": {"compared": 1000, "different": 0},
+    "mixed_zones_vs_original_with_utc_input": {"compared": 1000, "different": 0}
+  },
   "injected_mistakes": {"total": 71, "missed_at_first": 12, "missed_now": 0}
 }
