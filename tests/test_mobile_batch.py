@@ -39,6 +39,13 @@ class MobileBatchTests(unittest.TestCase):
         self.assertEqual(result["counts"], {"retransmission": 10})
         self.assertEqual(result["sent_at_utc"], "2026-12-02T02:00:00Z")
 
+    def test_every_fraction_length_is_read_the_same(self):
+        """계약은 소수점 아래 6자리까지 받습니다. Python 버전에 따라 결과가 달라지면 안 됩니다."""
+        for digits in ("1", "12", "123", "1234", "12345", "123456"):
+            with self.subTest(digits=digits):
+                self.batch["sent_at"] = f"2026-12-02T11:00:00.{digits}+09:00"
+                self.assertEqual(self.check()["sent_at_utc"], f"2026-12-02T02:00:00.{digits:0<6}Z")
+
     def test_conflict_rolls_back_earlier_new_id(self):
         self.check()
         fresh = dict(self.batch["events"][0], event_id="synthetic-new")

@@ -5,6 +5,7 @@ import re
 from .errors import Invalid
 
 TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})")
+FRACTION = re.compile(r"\.(\d+)")
 
 
 def any_text(value):
@@ -37,12 +38,18 @@ def probabilities(labels):
                           and all(label in labels and ratio(share) for label, share in value.items()))
 
 
+def to_utc(value):
+    """Python 3.10은 소수점 아래 3자리와 6자리만 읽으므로, 언제나 6자리로 맞춰 읽습니다."""
+    padded = FRACTION.sub(lambda found: f".{found[1]:0<6}", value)
+    return datetime.fromisoformat(padded.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
 def utc_timestamp(value, field):
     """시간대가 적힌 시각을 UTC로 바꿉니다. 시간대가 없으면 거부합니다."""
     if not isinstance(value, str) or not TIMESTAMP.fullmatch(value):
         raise Invalid("TIMESTAMP", field)
     try:
-        moment = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+        moment = to_utc(value)
     except (ValueError, OverflowError) as error:
         raise Invalid("TIMESTAMP", field) from error
     return moment.isoformat().replace("+00:00", "Z")
